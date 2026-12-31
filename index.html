@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Músicas cifradas</title>
+<meta name="theme-color" content="#8f1116">
+<meta name="format-detection" content="telephone=no">
+<meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cifras">
+<style>
+:root{color-scheme:light;--acao:#c81e23;--bg:#fff;--ink:#161311;--soft:#655c56;--rub:#b3161b;--line:#e5dfdb;--capa:#8f1116;--dock:#1b1614}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#141110;--ink:#f3ece6;--soft:#ada199;--rub:#ff8a78;--line:#362d2a;--capa:#4d0d10;--dock:#261f1c}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#141110;--ink:#f3ece6;--soft:#ada199;--rub:#ff8a78;--line:#362d2a;--capa:#4d0d10;--dock:#261f1c}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow-x:hidden;overflow-x:clip}
+button,select,input{font:inherit;color:inherit;touch-action:manipulation}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+:focus-visible{outline:3px solid var(--rub);outline-offset:2px}
+
+/* lista de músicas: capa vermelha, como a de um missal */
+#lista{position:fixed;top:0;bottom:0;left:0;width:300px;-webkit-overflow-scrolling:touch;overflow-y:auto;background:var(--capa);color:#fff;padding:24px 14px 150px;z-index:2}
+#lista h2{font-size:15px;font-weight:600;line-height:1.3;margin:24px 10px 6px;color:#ffd9d3}
+#lista h2:first-of-type{margin-top:0}
+#lista button{display:block;width:100%;min-height:44px;text-align:left;background:none;border:0;border-radius:8px;padding:7px 10px;line-height:1.25}
+#lista button:hover{background:#ffffff1f}
+#lista button small{display:block;font-size:13px;color:#ffd9d3}
+#lista button[aria-current]{background:#fff;color:#8f1116;font-weight:700}
+#lista button[aria-current] small{color:#8f1116;font-weight:400}
+#lista :focus-visible,#dock :focus-visible,#topo :focus-visible{outline-color:#fff}
+#topo{display:none}
+
+main{margin-left:300px;padding:36px clamp(20px,5vw,72px) 55vh;max-width:1160px}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.05;letter-spacing:-.015em;margin:0 0 6px;text-wrap:balance}
+#artista{margin:0;color:var(--soft)}
+#info{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:center;margin:14px 0 30px;padding-bottom:14px;border-bottom:1px solid var(--line);font-size:15px;color:var(--soft)}
+#info b{color:var(--ink)}
+#info button{background:none;border:0;padding:8px 0;color:var(--rub);text-decoration:underline;text-underline-offset:3px}
+#info select{background:var(--bg);border:1px solid var(--line);border-radius:8px;height:36px;padding:0 6px;color:var(--ink);font-size:16px}
+
+#cifra{font-size:var(--tam,18px);line-height:1.3}
+#cifra h3{font-size:.86em;font-weight:600;color:var(--soft);margin:1.7em 0 .35em}
+#cifra h3:first-child{margin-top:0}
+.l{display:flex;flex-wrap:wrap;align-items:flex-end;margin-bottom:.32em}
+.w{display:inline-flex;align-items:flex-end}
+.p{display:inline-flex;flex-direction:column;white-space:pre}
+.p b,.so b{color:var(--rub);font-weight:800;white-space:pre}
+.p b{padding-right:.4em}
+.p b.z{width:0;padding:0}
+.so{gap:0 1.1em}
+.v{height:.9em}
+.tmp{display:inline-flex;align-items:center;gap:4px}
+#info .tmp button,#info .tmp input{height:36px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);text-decoration:none;font-weight:700;text-align:center}
+#info .tmp button{width:38px;padding:0;font-size:18px;line-height:1}
+#info .tmp button:hover{border-color:var(--rub);color:var(--rub)}
+#info .tmp input{width:62px;padding:0 2px;font-size:16px}
+#ref{flex:1 0 100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:6px}
+#ref input{flex:1 1 220px;max-width:420px;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 12px;font-size:16px}
+#ref a{color:var(--rub);font-weight:700;padding:8px 0;text-underline-offset:3px;overflow-wrap:anywhere}
+#ref-msg{flex-basis:100%;color:var(--rub)}
+.vazia .cc{display:none!important}
+#editor{max-width:760px}
+#editor h2{font-size:22px;line-height:1.2;margin:0 0 8px}
+#editor p{margin:0 0 14px;max-width:62ch}
+#editor a{color:var(--rub);font-weight:600;text-underline-offset:3px}
+#editor ul{margin:0 0 18px;padding-left:20px}
+#editor li{padding:5px 0}
+#editor label{font-weight:600}
+#editor textarea{display:block;width:100%;height:min(46vh,380px);margin:6px 0 12px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:16px/1.4 Consolas,"Roboto Mono",monospace;white-space:pre;overflow:auto;resize:vertical}
+#editor .linha{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:14px}
+#editor select{height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 8px}
+#editor .linha button{min-height:46px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:none;font-weight:600}
+#editor #ed-ok{background:#c81e23;border-color:#c81e23;color:#fff}
+#editor #ed-ok:disabled{opacity:.45;cursor:default}
+#ed-msg{color:var(--soft)}
+#lista #baixar{border:1px solid #ffffff55;margin-top:26px;font-weight:600;text-align:center}
+#lista p{font-size:13px;line-height:1.4;color:#ffd9d3;margin:8px 10px}
+#dock #tocar:disabled{opacity:.4;cursor:default}
+#fim{display:flex;flex-wrap:wrap;gap:12px;margin-top:48px;padding-top:20px;border-top:1px solid var(--line)}
+#fim button{flex:1 1 200px;min-height:56px;text-align:left;background:none;border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-weight:600;line-height:1.25}
+#fim button:hover{border-color:var(--rub)}
+#fim small{display:block;font-weight:400;font-size:13px;color:var(--soft)}
+#fim #prox{text-align:right}
+
+/* controles */
+#dock{position:fixed;left:300px;right:0;bottom:0;z-index:3;background:var(--dock);color:#fff;color-scheme:dark;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;
+padding:12px clamp(16px,2vw,28px) calc(12px + env(safe-area-inset-bottom,0px))}
+.g{display:flex;align-items:center;gap:6px}
+.g>span,.g>label{font-size:14px;color:#d8cec8;margin-right:2px}
+#dock button,#dock select,#dock input{height:46px;min-width:46px;border-radius:10px;border:1px solid #ffffff38;background:#ffffff12;color:#fff;font-weight:600;padding:0 12px}
+#dock button:hover{background:#ffffff2b}
+#dock option{background:#261f1c;color:#fff}
+#dock input{width:74px;text-align:center;font-size:20px;padding:0 4px;appearance:textfield;-moz-appearance:textfield}
+#dock input::-webkit-inner-spin-button{display:none}
+#dock .pm{font-size:22px;padding:0;line-height:1}
+#dock #tocar{background:var(--acao);border-color:var(--acao);min-width:132px;font-size:17px}
+#dock #tocar:hover{background:#dd2c31}
+.curto{display:none}
+#tempo{width:14px;height:14px;border-radius:50%;background:#ffffff2e;flex:none}
+#tempo.on{background:#ff8a78}
+#tempo.um{background:#fff}
+
+@media(max-width:960px){
+#topo{display:flex;align-items:center;gap:12px;background:var(--capa);color:#fff;padding:8px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));padding-top:calc(8px + env(safe-area-inset-top,0px))}
+#topo button{min-height:44px;border-radius:10px;border:1px solid #ffffff55;background:none;color:#fff;font-weight:600;padding:0 14px}
+#lista{display:none;width:auto;right:0;z-index:5;padding:calc(20px + env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) 40px max(14px,env(safe-area-inset-left,0px))}
+#lista.aberta{display:block}
+main{margin-left:0;padding:24px max(16px,env(safe-area-inset-right,0px)) 60vh max(16px,env(safe-area-inset-left,0px))}
+#dock{left:0;gap:10px 16px}
+}
+#fechar{display:none!important}
+@media(max-width:960px){#lista #fechar{display:block!important;width:auto;border:1px solid #ffffff55;margin:0 10px 18px;padding:7px 16px;font-weight:600}}
+@media(max-width:560px){
+#dock{padding-left:12px;padding-right:12px;gap:8px 10px;justify-content:space-between}
+#dock button,#dock select,#dock input{height:44px;min-width:44px}
+#dock #tocar{min-width:104px;padding:0 8px}
+#dock input{width:58px}
+#dock .sai{gap:4px}#dock .sai button{min-width:40px;padding:0 4px}#dock .sai select{padding:0 2px;width:54px}
+.rolando #dock .sai{display:none}
+#dock .nome{display:none}#dock .curto{display:inline}#dock .g{gap:4px}#dock{gap:8px 6px}
+}
+/* tablet em pé e celular deitado: lista em duas colunas, sem desperdiçar a largura */
+@media(min-width:600px) and (max-width:960px){#lista.aberta{display:block;columns:2;column-gap:20px}#lista button{break-inside:avoid}#lista h2,#lista p,#lista #baixar,#lista #fechar{column-span:all;-webkit-column-span:all}}
+@media(min-width:700px) and (max-width:960px) and (min-height:600px){main{padding-left:36px;padding-right:36px}}
+/* tablet: controles em uma linha só */
+@media(min-width:561px) and (max-width:1240px) and (min-height:521px){
+#dock{gap:8px;justify-content:space-between;padding-left:14px;padding-right:14px}#dock .g{gap:4px}#dock .nome{display:none}#dock .curto{display:inline}
+#dock button,#dock select,#dock input{min-width:44px;padding:0 6px}#dock #tocar{min-width:112px}#dock input{width:60px}#dock select{width:62px}
+}
+@media(max-width:350px){#dock .g>label{display:none}#dock button,#dock select,#dock input{min-width:40px}#dock #tocar{min-width:96px}#dock input,#dock .sai select{width:50px}#dock{justify-content:space-between}}
+@media(max-height:520px) and (orientation:landscape){
+#topo{padding-top:4px;padding-bottom:4px}#topo button{min-height:40px}
+main{padding-top:14px}#info{margin:8px 0 18px}
+#dock{flex-wrap:nowrap;justify-content:space-between;gap:8px;padding:6px max(12px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+#dock .g{gap:4px}#dock .nome{display:none}#dock .curto{display:inline}
+#dock button,#dock select,#dock input{height:42px;min-width:40px;padding:0 4px}
+#dock #tocar{min-width:100px}#dock input{width:52px}#dock select{width:54px}
+}
+@media(max-height:520px) and (max-width:720px) and (orientation:landscape){#dock .g>label{display:none}}
+#recado{position:fixed;left:12px;right:12px;bottom:calc(140px + env(safe-area-inset-bottom,0px));z-index:4;max-width:460px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:10px;padding:12px 16px;font-size:15px;line-height:1.4}
+</style>
+</head>
+<body>
+<div id="topo"><button id="abrir" aria-expanded="false" aria-controls="lista">Músicas</button><span id="topo-pos"></span></div>
+<nav id="lista" aria-label="Músicas"></nav>
+<main>
+  <h1 id="titulo"></h1>
+  <p id="artista"></p>
+  <div id="info">
+    <span id="alvo" hidden></span>
+    <span class="cc">Tom original: <b id="orig"></b></span>
+    <button id="volta" class="cc" hidden>Voltar ao original</button>
+    <span id="afin" hidden></span>
+    <label class="cc">Cada linha dura <select id="bpl"><option value="4">4 tempos</option><option value="8">8 tempos</option><option value="16">16 tempos</option></select></label>
+    <span class="tmp cc"><label for="dur">Do começo ao fim</label><button id="dur-menos" aria-label="5 segundos a menos: rola mais rápido">−</button><input id="dur" inputmode="decimal" autocomplete="off" title="Digite o tempo da música, como 3:40"><button id="dur-mais" aria-label="5 segundos a mais: rola mais devagar">+</button></span>
+    <span id="fonte" class="cc"></span>
+    <button id="editar" class="cc">Editar cifra</button>
+    <div id="ref"><label for="ref-x">Link de referência</label><input id="ref-x" type="url" inputmode="url" autocomplete="off" placeholder="Cole aqui: YouTube, Spotify, cifra…"><button id="ref-ok">Salvar link</button><a id="ref-a" target="_blank" rel="noopener noreferrer"></a><button id="ref-troca">Trocar</button><button id="ref-tira">Remover</button><span id="ref-msg" role="status" hidden></span></div>
+  </div>
+  <section id="editor" hidden>
+    <h2 id="ed-t"></h2>
+    <div id="ed-onde"><p>Abra a cifra em um destes endereços, selecione do primeiro acorde até o fim da letra e copie.</p><ul id="ed-links"></ul></div>
+    <label for="ed-x">Cole a cifra aqui</label>
+    <textarea id="ed-x" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+    <div class="linha"><label for="ed-tom">Tom da cifra colada</label><select id="ed-tom"></select><span id="ed-msg" role="status"></span></div>
+    <div class="linha"><button id="ed-ok">Salvar cifra</button><button id="ed-nao">Cancelar</button><button id="ed-tira">Descartar o que eu colei</button></div>
+  </section>
+  <div id="cifra"></div>
+  <div id="fim"><button id="ant"></button><button id="prox"></button></div>
+</main>
+<div id="dock" role="group" aria-label="Controles">
+  <div class="g"><button id="tocar" aria-pressed="false">▶ Rolar</button><i id="tempo" aria-hidden="true"></i></div>
+  <div class="g"><label for="bpm">BPM</label><button class="pm" id="bpm-menos" aria-label="Rolar mais devagar">−</button><input id="bpm" type="number" inputmode="numeric" min="5" max="400" aria-label="BPM, velocidade da rolagem"><button class="pm" id="bpm-mais" aria-label="Rolar mais rápido">+</button></div>
+  <div class="g sai"><label for="tom">Tom</label><button class="pm" id="tom-menos" aria-label="Descer meio tom">−</button><select id="tom"></select><button class="pm" id="tom-mais" aria-label="Subir meio tom">+</button></div>
+  <div class="g sai"><button id="tap" title="Toque no ritmo da música para achar o BPM" aria-label="Marcar o ritmo tocando"><span class="nome">Marcar ritmo</span><span class="curto">Tap</span></button></div>
+  <div class="g sai"><button id="a-menos" aria-label="Diminuir letra">A−</button><button id="a-mais" aria-label="Aumentar letra">A+</button></div>
+</div>
+<p id="recado" role="status" hidden></p>
+<script type="application/json" id="dados">{"grupos": ["Missa de Santa Maria, Mãe de Deus (1º de janeiro)"], "songs": [{"id": "a-escolhida", "t": "A Escolhida", "a": "", "g": "Entrada", "gr": "Missa de Santa Maria, Mãe de Deus (1º de janeiro)", "pc": 0, "menor": false, "k": 0, "bpm": 44.8, "bpl": 8, "fonte": "Velocidade ajustada por você", "af": "", "x": "C                     Em\nUMA ENTRE TODAS FOI A ESCOLHIDA\nAm                     Em\nFOSTE TU MARIA A SERVA PREFERIDA\n F           C\nMÃE DO MEU SENHOR\n F              G  G7\nMÃE DO MEU SALVADOR\n\nC Am   Dm       G          C Am\nMARIA, CHEIA DE GRAÇA E CONSOLO\nDm         G           C  Am\nVENHA CAMINHAR COM TEU POVO\nDm         G       C\nNOSSA MÃE SEMPRE SERÁ (BIS)\n\nC                     Em\nROGA PELOS PECADORES DESTA TERRA\nAm                    Em\nROGA PELO POVO QUE EM DEUS ESPERA\n F           C\nMÃE DO MEU SENHOR\n F              G  G7\nMÃE DO MEU SALVADOR.\n\nC Am   Dm       G          C Am\nMARIA, CHEIA DE GRAÇA E CONSOLO\nDm         G           C  Am\nVENHA CAMINHAR COM TEU POVO\nDm         G       C\nNOSSA MÃE SEMPRE SERÁ (BIS)", "alvo": 0, "links": [["Músicas Católicas, tom E", "https://www.cifraclub.com.br/catolicas/a-escolhida/"]]}, {"id": "quem-e-essa", "t": "Quem é essa que avança como aurora", "a": "", "g": "Entrada da imagem de Nossa Senhora", "gr": "Missa de Santa Maria, Mãe de Deus (1º de janeiro)", "pc": 0, "menor": false, "k": 0, "bpm": 80, "bpl": 8, "fonte": "BPM não encontrado: ajuste a partir de 80 ou pelo tempo", "af": "", "x": "       C         G/B         Am  G\nQUEM É ESTA QUE AVANÇA COMO AURORA.\n  C           G/B                  Am  G\nTEMÍVEL COMO EXÉRCITO EM ORDEM DE BATALHA.\n   C             G/B         Am G\nBRILHANTE COMO O SOL E COMO A LUA.\n   C           G/B              Am    G\nMOSTRANDO OS CAMINHOS AOS FILHOS SEUS.\n\n        C         G/B                Am  G\nAH, AH, AH, MINHA ALMA GLORIFICA AO SENHOR.\nC        G/B    Am  G\n MEU ESPÍRITO EXULTA\nC   G/B           Am F C\n EM DEUS, MEU SALVADOR. (BIS)", "alvo": 0, "links": [["Músicas Católicas, tom C", "https://www.cifraclub.com.br/catolicas/quem-esta-que-avanca-como-aurora/"]]}, {"id": "quero-confessar", "t": "Quero Confessar", "a": "Ministério Amor e Adoração", "g": "Ato Penitencial", "gr": "Missa de Santa Maria, Mãe de Deus (1º de janeiro)", "pc": 9, "menor": false, "k": 0, "bpm": 80, "bpl": 8, "fonte": "BPM não encontrado: ajuste a partir de 80 ou pelo tempo", "af": "", "x": "F#m7  D  E  F#m7  D  E\n\n A7M        F#m       A7M         F#m\nQuero confessar a ti, ilumina minh'alma\n         Bm   E           A  E\nEu reconheço:   sou pecador!\nA7M              F#m    A7M               F#m\nDiante de mim eu sei está sempre o meu pecado\n            Bm  E         A  E\nFoi contra vós    que eu pequei\n\nF#m    D    E\nKyrie eleison\nF#m       D  C#\nChriste eleison\nD  C#m/E  Bm  E    A   E\nKyrie    ele  ei  son\nD  C#m/E Bm   E   A   E\nKyrie    ele  ei  son", "alvo": 9, "links": [["Ministério Amor e Adoração, tom A", "https://www.cifraclub.com.br/ministerio-amor-e-adoracao/quero-confessar/"]]}, {"id": "gloria-santa-maria", "t": "Glória a Deus nas Alturas", "a": "Comunidade Católica Shalom", "g": "Glória", "gr": "Missa de Santa Maria, Mãe de Deus (1º de janeiro)", "pc": 11, "menor": true, "k": 0, "bpm": 65, "bpl": 8, "fonte": "BPM salvo no seu app", "af": "", "x": "[Intro]\nEm D/F# G A Bm A G\n[Refrão]\nG     A9         G    A9    Bm\nGLÓRIA, GLÓRIA A DEUS NAS ALTURAS\n    G      A9\nÔ Ô GLÓRIA\n    G      A9  Bm\nE A NÓS, A SUA PAZ\n[Estrofe]\n       Em           A9         Bm       F#m\nSENHOR DEUS REI DOS CÉUS, DEUS PAI ONIPOTENTE\n       G           A9        Em\nVOS LOUVAMOS, BENDIZEMOS, ADORAMOS\n    A9                  Bm      F#m   G\nNÓS VOS GLORIFICAMOS, E NÓS VOS DAMOS GRAÇAS\nPOR SUA\n[Refrão]\nG     A9         G    A9    Bm\nGLÓRIA, GLÓRIA A DEUS NAS ALTURAS\n    G      A9\nÔ Ô GLÓRIA\n    G      A9  Bm\nE A NÓS, A SUA PAZ\n[Estrofe]\n      Em            A9          Bm       F#m\nJESUS CRISTO SENHOR DEUS, FILHO ÚNICO DO PAI\n   G                 A9                 Em\nCORDEIRO DE DEUS QUE TIRAIS O PECADO DO MUNDO\nBm\nTENDE PIEDADE\nG         A9                Em\nVÓS QUE ESTAIS À DIREITA DO PAI\nBm\nTENDE PIEDADE DE NÓS\nG         A9               Em\nVÓS QUE TIRAIS O PECADO DO MUNDO\nA9                 Bm    F#m   G\nTENDE PIEDADE, ACOLHEI A NOSSA SÚPLICA\n[Refrão]\nG     A9         G    A9    Bm\nGLÓRIA, GLÓRIA A DEUS NAS ALTURAS\n    G      A9\nÔ Ô GLÓRIA\n    G      A9  Bm\nE A NÓS, A SUA PAZ (BIS)\n[Estrofe]\n   Em         A9         G         A9\nSÓ VÓS SOIS O SANTO, O SENHOR, O ALTÍSSIMO\n   G          A9\nSÓ VÓS, JESUS CRISTO\n        Bm  F#m    G\nCOM O ESPIRITO E O PAI\n[Refrão]\nG     A9         G    A9    Bm\nGLÓRIA, GLÓRIA A DEUS NAS ALTURAS\n    G      A9\nÔ Ô GLÓRIA\n    G      A9  Bm\nE A NÓS, A SUA PAZ"}, {"id": "salmo-66", "t": "Salmo 66", "a": "", "g": "Salmo Responsorial", "gr": "Missa de Santa Maria, Mãe de Deus (1º de janeiro)", "pc": 0, "menor": false, "k": 0, "bpm": 80, "bpl": 8, "fonte": "BPM não encontrado: ajuste a partir de 80 ou pelo tempo", "af": "", "x": "", "alvo": 0, "links": [["Pocket Salmo, tom C", "https://www.cifraclub.com.br/pocket-salmo/salmo-66-que-deus-nos-de-a-sua-graca-/"], ["Salmodiai, tom G, feito para esta missa", "https://www.cifraclub.com.br/canal-salmodiai/que-deus-nos-de-a-sua-graca-e-sua-bencao-salmo-66-67-santa-maria-mae-de-deus/"]]}, {"id": "aleluia", "t": "Aleluia", "a": "CNBB", "g": "Evangelho", "gr": "Missa de Santa Maria, Mãe de Deus (1º de janeiro)", "pc": 9, "menor": false, "k": 0, "bpm": 80, "bpl": 8, "fonte": "BPM não encontrado: ajuste a partir de 80 ou pelo tempo", "af": "", "x": "", "alvo": 9, "links": [["CNBB, Maria, Mãe de Deus, tom A", "https://www.cifraclub.com.br/cnbb/aleluia-maria-mae-de-deus-aclamacao-ao-evangelho/"]]}, {"id": "oferta-de-maria", "t": "Oferta de Maria", "a": "Ministério Amor e Adoração", "g": "Ofertório", "gr": "Missa de Santa Maria, Mãe de Deus (1º de janeiro)", "pc": 4, "menor": false, "k": 0, "bpm": 80, "bpl": 8, "fonte": "BPM não encontrado: ajuste a partir de 80 ou pelo tempo", "af": "", "x": "", "alvo": 4, "links": [["Ministério Amor e Adoração, tom C#m (o mesmo que E)", "https://www.cifraclub.com.br/ministerio-amor-e-adoracao/a-oferta-de-maria/"]]}, {"id": "santo-amor-e-adoracao", "t": "Santo", "a": "Ministério Amor e Adoração", "g": "Santo", "gr": "Missa de Santa Maria, Mãe de Deus (1º de janeiro)", "pc": 0, "menor": false, "k": 0, "bpm": 80, "bpl": 8, "fonte": "BPM não encontrado: ajuste a partir de 80 ou pelo tempo", "af": "", "x": "C       Em7    F\nSanto, santo, santo\nAm7              G4 G\nSenhor Deus do universo\nC          Em7       F              Am7 G\nO ceu e a terra proclamam vossa gloria\nC       G/B     Am7     Em7\nHosana (hosana) hosana (hosana)\nF9           C/E G4 G\nHosana nas alturas\nC        G/B    Am7      Em7\nHosana (hosana) hosana (hosana)\nF9            G C\nHosana nas alturas\nDm7            Em7        G/B    Am7\nBendito o que vem em nome do senhor\nF9            G  C4 C\nHosana nas alturas", "alvo": 0}, {"id": "banquete-eterno", "t": "Banquete Eterno", "a": "Comunidade Católica Shalom", "g": "Comunhão", "gr": "Missa de Santa Maria, Mãe de Deus (1º de janeiro)", "pc": 9, "menor": false, "k": -5, "bpm": 80, "bpl": 8, "fonte": "BPM não encontrado: ajuste a partir de 80 ou pelo tempo", "af": "", "x": "E               F#m              D               A\nNossos olhos Te veem erguido na Cruz, Cordeiro imolado\nE          F#m              D                 A\nE ressuscitado Tu vens habitar os nossos corações\n                  E/G#\nTeu amor rasga o véu\n       F#m                 E\nQue nos abre as portas do céu\n\n    Bm              A/C#         D\nE agora podemos entrar, Te contemplar\n                       E     F#m\nE receber Teu corpo e sangue\n      Bm             A/C#\nComo brasa do santo altar\n          G                           E\nA Tua presença inflama os nossos corações\n\nA        F#m\nComungamos Teu corpo e sangue\nBm                E4\nBanquete Eterno para nós\nA             F#m            B\nDo altar da Cruz, a Ressurreição\n        D\nIrrompe como um novo dia\n     E4   E     A\nQue nunca passará", "alvo": 4, "links": [["Comunidade Católica Shalom, tom A", "https://www.cifraclub.com.br/comunidade-catolica-shalom/banquete-eterno/"]]}, {"id": "mae-do-novo-homem", "t": "Mãe do Novo Homem", "a": "Eugênio Jorge", "g": "Ação de Graças", "gr": "Missa de Santa Maria, Mãe de Deus (1º de janeiro)", "pc": 9, "menor": false, "k": 0, "bpm": 70, "bpl": 8, "fonte": "BPM inicial da internet (Tunebat)", "af": "", "x": "C#m7\n   Olhos voltados para o Céu\n          D    A/C#   Bm        E4  E\n   E, por ele, construir a nova vida\n\nA9                    E/G#\n   Mãe da obediência\nF#m                  E4  E\n   Da graça e do amor\nA9                         E/G#\n   Que os homens se encontrem\nF#m                  E4  E\n   No Filho desta Flor\nBm               C#m  D  E    A9  E4  E\n   Seu nome é Mari - a, de Deus\n\nA9                  C#m7\n   Maria santa e fiel\n     D            Bm             E4  E\n   Ensina-nos a viver como escolhidos\nA9                        C#m7\n   Olhos voltados para o Céu\n          D    A/C#    Bm        E4  E\n   E, por ele, construir a nova vida\n\nA9                  C#m7\n   Maria santa e fiel\n     D             Bm            E4  E\n   Ensina-nos a viver como escolhidos\nA9                        C#m7\n   Olhos voltados para o Céu\n          D     A/C#   Bm           E4  E\n   E, por ele, construir a nova vida\n          F#m     E\n   A nova vida\n          F#m  E4  E\n   A nova vida\n          F#m    E\n   A nova vida\n          F#m  E4  E  A9\n   A nova vida", "alvo": 9, "links": [["Eugênio Jorge, tom A", "https://www.cifraclub.com.br/eugenio-jorge/mae-do-novo-homem/"]]}, {"id": "es-agua-viva", "t": "És Água Viva", "a": "Padre Zezinho", "g": "Aspersão da Água", "gr": "Missa de Santa Maria, Mãe de Deus (1º de janeiro)", "pc": 9, "menor": false, "k": 5, "bpm": 80, "bpl": 8, "fonte": "BPM não encontrado: ajuste a partir de 80 ou pelo tempo", "af": "", "x": "       A\nEu te peço desta\n\nÁgua que tu tens!\n\nÉ água viva\n        E\nMeu Senhor\n\nTenho sede e tenho\n\nFome de amor\n       E7\nE acredito nesta\n               A\nFonte de onde vens\n\n[Segunda Parte]\n\n         A\nVens de Deus, estás\n\nEm Deus, também és Deus\n                       E\nE Deus contigo faz um só\n\nEu, porém, que vim\n\nDa terra e volto ao pó\n\nQuero viver eternamente\n         A\nAo lado teu\n\n[Refrão]\n\n         E\nÉs água viva\n         A\nÉs vida nova\n        E\nE todo dia me\n               A\nBatizas outra vez\n          E\nMe fazes renascer\n          A\nMe fazes reviver\n         E\nEu quero água desta\n               A\nFonte de onde vens\n\n         E\nÉs água viva\n         A\nÉs vida nova\n        E\nE todo dia me\n               A\nBatizas outra vez\n          E\nMe fazes renascer\n          A\nMe fazes reviver\n         E\nEu quero água desta\n               A\nFonte de onde vens", "alvo": 2, "links": [["Padre Zezinho, tom A", "https://www.cifraclub.com.br/padre-zezinho/es-agua-viva/"]]}, {"id": "vem-senhor-jesus", "t": "Vem, Senhor Jesus", "a": "", "g": "", "gr": "Missa de Santa Maria, Mãe de Deus (1º de janeiro)", "pc": 9, "menor": false, "k": 0, "bpm": 80, "bpl": 8, "fonte": "BPM não encontrado: ajuste a partir de 80 ou pelo tempo", "af": "", "x": " A9          E/G#\nVem, Senhor Jesus!\n       F#m7                    C#m7\nO coração já bate forte ao te ver\n        D7M           Bm7      C#m7\nA Tua graça hoje eu quero receber\n       Bm7                  E4\nSem a benção do Senhor não sei viver\n\n A9           E/G#\nVem Senhor Jesus!\n         F#m7                         C#m7\nOlhar o povo ao Teu redor me faz lembrar\n        D7M         Bm7            C#m7\nA multidão lá no caminho a te esperar\n       Bm7\nVem ó Santo de Israel\n    E7(4)\nPassar também neste lugar\n\n[Refrão]\n\n     D7M           E/D\nÉ o rei! A nossa frente está!\n     C#m7          F#m7\nÉ feliz quem o adorar\n   D7M            E/D\nÉ Jesus, o nosso mestre e rei!\n       C#m7             F#m7\nBem aqui, tão perto se deixa encontrar\n        D7M\nDiante do rei dos reis\n A/C#  Bm7      E4   A9\nTodo joelho se dobrará", "alvo": 9, "links": [["Ministério Adoração e Vida, tom C", "https://www.cifraclub.com.br/ministerio-adoracao-vida/vem-senhor-jesus/"], ["Banda Capella, tom D", "https://www.cifraclub.com.br/banda-capella/vem-senhor-jesus/"]]}, {"id": "mistica-sublime", "t": "Mística Sublime", "a": "Colo de Deus", "g": "", "gr": "Missa de Santa Maria, Mãe de Deus (1º de janeiro)", "pc": 0, "menor": false, "k": 0, "bpm": 131, "bpl": 8, "fonte": "BPM inicial da internet (SongBPM)", "af": "", "x": "                  Am7      C\nNão é o que, minh'alma diz\n\n[Primeira Parte]\n\n            F7M\nMística sublime te receber\n          Am7  C\nTer comunhão\n                 F7M\nTer correndo em mim teu sangue Deus\n               Am7  C\nEstou em comunhão\n\n[Segunda Parte]\n\n          F7M\nAlguém dirá que um Deus\n                       Am7\nTão grande assim, não se dará\n     C\nPor mim?\n              F7M\nO que os meus olhos vêem\n                  Am7   G\nNão é o que, minh'alma diz\n\n[Refrão]\n\n               F7M\nJá não é mais vinho não\n                   Am7  C\nÉ o sangue do meu Deus\n               F7M\nJá não é mais pão aqui\n                   Am7\nÉ o corpo do meu amor\n         C\nDo meu amor\n\n           F7M\nE neste lugar, eu posso dizer\n                 Am7\nEstás dentro de mim\n                  C\nE eu dentro de você\n           F7M\nE neste lugar, eu posso dizer\n                 Am7\nEstás dentro de mim\n                  C\nE eu dentro de você\n\n[Pós-Refrão]\n\n                  F7M\nE eu dentro de você\n\nE eu dentro de você\n                  Am7\nE eu dentro de você\n                  C\nE eu dentro de você\n\n                  F7M\nE eu dentro de você\n\nE eu dentro de você\n                  Am7\nE eu dentro de você\n                  C\nE eu dentro de você\n\n                F7M\nAgora nós dois somos um\n                Am7     C\nAgora nós dois somos um\n                F7M\nAgora nós dois somos um\n                Am7     C\nAgora nós dois somos um", "alvo": 0, "links": [["Colo de Deus, tom C", "https://www.cifraclub.com.br/comunidade-catolica-colo-de-deus/mistica-sublime/"]]}, {"id": "enquanto-eu-te-adoro", "t": "Enquanto Eu Te Adoro", "a": "Flávio Vitor Jr.", "g": "", "gr": "Missa de Santa Maria, Mãe de Deus (1º de janeiro)", "pc": 2, "menor": false, "k": -2, "bpm": 80, "bpl": 8, "fonte": "BPM não encontrado: ajuste a partir de 80 ou pelo tempo", "af": "", "x": "    D4        D   D4       D\nEu vivo milagres todos os dias\n    D4         D          D4         A/E\nEu vivo promessas que eu nem mais pedia\n              D   D4           D  D4\nEu vivo milagres     todos os dias\n               D  D4\nEu vivo promessas\n                   A\nQue eu nem mais pedia\n\n[Refrão]\n\n                 G\nEnquanto eu Te adoro\n          D    A\nVocê vai me curando\n                Bm7\nEnquanto eu Te busco\n              G                       Bm\nTua mão opera o que eu não consigo fazer\n          G    D/F#\nE sem eu perceber\n                   Em7  A\nVou sendo transformado\n\n                 G\nEnquanto eu Te adoro\n          D    A\nVocê vai me curando\n                Bm7\nEnquanto eu Te busco\n              G\nTua mão opera o que eu não consigo fazer\n               D/F#\nE sem eu perceber\n                   Em7  A\nVou sendo transformado", "alvo": 0, "links": [["Flávio Vitor Jr., tom D", "https://www.cifraclub.com.br/flavio-vitor-jr/enquanto-eu-te-adoro-3/"]]}, {"id": "tao-sublime", "t": "Tão Sublime", "a": "", "g": "", "gr": "Missa de Santa Maria, Mãe de Deus (1º de janeiro)", "pc": 4, "menor": false, "k": 5, "bpm": 80, "bpl": 8, "fonte": "BPM não encontrado: ajuste a partir de 80 ou pelo tempo", "af": "", "x": " E\nTão Sublime Sacramento\nC#m7  B     A    B  E\nAdo__remos neste altar\n\nPois o Antigo Testamento\n C#m7   B      A   B  E\nDeu ao novo o seu lu_gar\n\n[Refrão]\n\n B       E   B        E\nVenha a fé, por suplemento\nF#m7   E  A   B     E\nOs senti_dos completar\n\n[Segunda Parte]\n\nE\nAo eterno Pai cantemos\n  C#m7   B     A  B  E\nE a   Jesus o Salva_dor\n\nAo Espírito exaltemos\n C#m7   B     A  B   E\nNa Trindade eterno amor\n\n[Refrão]\n\nB       E   B        E\nAo Deus Uno e Trino demos\nF#m7   E  A  B     E\nA alegri__a do louvor\nB  E   B  E\nA_mém, a_mém", "alvo": 9, "links": [["Músicas Católicas, tom E", "https://www.cifraclub.com.br/catolicas/tao-sublime-sacramento/"]]}, {"id": "a-ele-a-gloria", "t": "A Ele a Glória", "a": "", "g": "", "gr": "Missa de Santa Maria, Mãe de Deus (1º de janeiro)", "pc": 4, "menor": false, "k": -4, "bpm": 106, "bpl": 8, "fonte": "BPM inicial da internet (SongBPM)", "af": "", "x": "E      G#m        C#m     C#m/B\n ALFA, ÔMEGA, PRINCÍPIO E FIM,\n         A E/G#        F#m B7\n SIM ELE É,    SIM ELE É. (BIS)\n\nE B/D#     C#m\n  LÍRIO DO VALE\n   C#m/B A\n ESTRELA DA MANHÃ,\n      F#m         B7           E\n PARA SEMPRE CANTAREI O SEU LOUVOR.\n\nE B/D#     C#m\n  LÍRIO DO VALE\n   C#m/B A      B\n ESTRELA DA MANHÃ,\n\n         E         B/D#    C#m\n A ELE A GLÓRIA, A ELE O LOUVOR\n           A                F#m B7\n A ELE O DOMÍNIO, ELE É O SENHO-OR.\n         E         B/D#    C#m\n A ELE A GLÓRIA, A ELE O LOUVOR\n           A          B7\n A ELE O DOMÍNIO, ELE É…", "alvo": 0, "links": [["Avulsos, tom D", "https://www.cifraclub.com.br/avulsos/a-ele-a-gloria/"]]}]}</script>
+<script>
+{
+const PAGINA='<!DOCTYPE html>\n'+document.documentElement.outerHTML; // a página limpa, para poder baixar com as cifras coladas
+const $=i=>document.getElementById(i), D=JSON.parse($('dados').textContent), S=D.songs;
+const esc=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const mod=(n,m)=>((n%m)+m)%m, clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+
+// ---- memória deste aparelho
+const CH='musicas-cifradas';
+let M={cur:S[0].id,tam:innerWidth<560?17:19,s:{}};
+try{const g=JSON.parse(localStorage.getItem(CH));if(g&&g.s)M=Object.assign(M,g)}catch(e){}
+const salva=()=>{try{localStorage.setItem(CH,JSON.stringify(M))}catch(e){}};
+// cifra colada neste aparelho entra no lugar da que veio na página, já no tom pedido
+const meio=k=>mod(k+6,12)-6;
+S.forEach(s=>s.de={x:s.x,pc:s.pc,k:s.k,ref:s.ref||''});
+const aplica=s=>{const m=M.s[s.id];Object.assign(s,s.de);if(m&&m.x){s.x=m.x;s.pc=m.pc;if(s.alvo!=null)s.k=meio(s.alvo-s.pc)}if(m&&m.ref!==undefined)s.ref=/^https?:/.test(m.ref)?m.ref:''};
+S.forEach(aplica);
+let A=S.find(s=>s.id===M.cur)||S[0];
+const cfg=()=>Object.assign({k:A.k,bpm:A.bpm,bpl:A.bpl},M.s[A.id]);
+const muda=o=>{M.s[A.id]=Object.assign({},M.s[A.id],o);salva()};
+
+// ---- acordes
+const PC={C:0,'C#':1,Db:1,D:2,'D#':3,Eb:3,E:4,'E#':5,Fb:4,F:5,'F#':6,Gb:6,G:7,'G#':8,Ab:8,A:9,'A#':10,Bb:10,B:11,Cb:11,'B#':0};
+const SUST='C C# D D# E F F# G G# A A# B'.split(' '), BEM='C Db D Eb E F Gb G Ab A Bb B'.split(' '), MISTO='C C# D Eb E F F# G G# A Bb B'.split(' ');
+const MAIOR='C Db D Eb E F F# G Ab A Bb B'.split(' '), MENOR='C C# D Eb E F F# G G# A Bb B'.split(' ');
+const ACORDE=/^(\(?)([A-G][#b]?)((?:maj|dim|sus|add|aug|[\dmMb#°º+\-]|\([\d#b+\-,]+\))*)(?:\/([A-G][#b]?))?(\)?)$/;
+const lê=t=>{const m=t.match(ACORDE);return m&&m[2] in PC?{a:m[1],r:m[2],s:m[3],b:m[4]||'',z:m[5]}:null};
+const SEP=/^(\||\/|-|\(|\)|\(?\d+x\)?|x\d+)$/i;
+const linhaDeAcorde=l=>{const t=l.trim().split(/\s+/).filter(Boolean);return t.some(lê)&&t.every(x=>lê(x)||SEP.test(x))};
+// nomes de nota certos para o tom de chegada (Bb em Fá, A# em Si...)
+function escala(pc,menor){
+  if((menor?[0,2,3,5,7,10]:[1,3,5,8,10]).includes(pc))return BEM;
+  return (menor?[1,8]:[4,6,11]).includes(pc)?SUST:MISTO;
+}
+const PASSO=[0,1,1,2,2,3,4,4,5,5,6,6];
+function baixo(raiz,pc){ // o baixo segue a letra do acorde: B/D#, nunca B/Eb
+  const L='CDEFGAB', l=L[(L.indexOf(raiz[0])+PASSO[mod(pc-PC[raiz],12)])%7];
+  const n=[l,l+'#',l+'b'].find(x=>PC[x]===pc);
+  return n&&!['E#','B#','Cb','Fb'].includes(n)?n:MISTO[pc];
+}
+function transpõe(t,k,esc12){
+  const c=lê(t); if(!c||!k)return t;
+  const r=(/°|º|dim/.test(c.s)?SUST:esc12)[mod(PC[c.r]+k,12)];
+  return c.a+r+c.s+(c.b?'/'+baixo(r,mod(PC[c.b]+k,12)):'')+c.z;
+}
+
+// ---- desenha a cifra: cada acorde fica preso à sílaba, mesmo quando a linha quebra
+function par(ac,le,tr){
+  const at={}; for(const m of ac.matchAll(/\S+/g))at[m.index]=tr(m[0]);
+  const fim=Math.max(le.length,...Object.keys(at).map(i=>+i+1)); le=le.padEnd(fim);
+  const W=[];let w=null,p=null;
+  for(let i=0;i<fim;i++){
+    const nova=!w||(le[i]!==' '&&le[i-1]===' ')||(at[i]&&le[i]===' ');
+    if(nova){w=[];W.push(w)}
+    if(nova||at[i]){p={c:at[i]||'',t:''};w.push(p)}
+    p.t+=le[i];
+  }
+  return '<div class="l u">'+W.map(w=>'<span class="w">'+w.map(p=>'<span class="p">'+(p.c?'<b>'+esc(p.c)+'</b>':'')+'<span>'+esc(p.t)+'</span></span>').join('')+'</span>').join('')+'</div>';
+}
+function desenha(){
+  const c=cfg(), alvo=mod(A.pc+c.k,12), e12=escala(alvo,A.menor), tr=t=>transpõe(t,c.k,e12), L=A.x.split('\n'), o=[];
+  for(let i=0;i<L.length;i++){
+    const l=L[i], s=l.match(/^\s*\[(.+)\]\s*$/), n=L[i+1];
+    if(!l.trim()){if(o.length&&n&&linhaDeAcorde(n))o.push('<div class="v"></div>');continue}
+    if(s)o.push('<h3>'+esc(s[1])+'</h3>');
+    else if(linhaDeAcorde(l)){
+      if(n&&n.trim()&&!/^\s*\[.+\]\s*$/.test(n)&&!linhaDeAcorde(n)){o.push(par(l,n,tr));i++}
+      else o.push('<div class="l so u">'+l.trim().split(/\s+/).map(t=>'<b>'+esc(tr(t))+'</b>').join('')+'</div>');
+    }else o.push(par('',l,tr));
+  }
+  $('cifra').innerHTML=o.join('');
+}
+// O acorde não empurra a letra, a não ser que fosse encostar no próximo acorde ou sair da tela
+function ajusta(){
+  const B=[...document.querySelectorAll('#cifra .p b')], lim=$('cifra').getBoundingClientRect().right;
+  B.forEach(b=>b.className='z');
+  for(let v=0;v<12;v++){
+    const R=B.map(b=>{const r=b.getBoundingClientRect();return{x:r.left,y:r.top,w:b.scrollWidth}});
+    const largos=B.filter((b,i)=>{const r=R[i],n=R[i+1];return b.className&&(r.x+r.w>lim||(n&&Math.abs(n.y-r.y)<2&&r.x+r.w+5>n.x))});
+    if(!largos.length)break;
+    largos.forEach(b=>b.className='');
+  }
+}
+
+// ---- colar cifra
+const ROTULO='intro(?:dução|ducao)?|pr[eé][ -]?refr[aã]o|refr[aã]o|ponte|solo|final|estrofe|verso|interl[uú]dio';
+function limpa(t){
+  let tom=null;const o=[];
+  t=t.replace(/\r\n?/g,'\n').replace(/[\u200b-\u200d\u2060\ufeff\u00ad]/g,'').replace(/[\u00a0\u2000-\u200a\u202f\u3000]/g,' ').replace(/\t/g,'        ').replace(/♯/g,'#').replace(/♭/g,'b').replace(/\(5B\)/g,'(b5)');
+  for(const q of t.split('\n')){
+    const l=q.trimEnd(); let m;
+    if(/^\s*tom\s*:/i.test(l)){ // com capotraste vale o tom da forma, que é o dos acordes escritos
+      m=l.match(/form\w*.*?\b([A-G][#b]?)(m?)(?=\s|\)|$)/)||l.match(/:\s*([A-G][#b]?)(m?)/);
+      if(m)tom=mod(PC[m[1]]+(m[2]?3:0),12);
+      continue;
+    }
+    if(/^\s*[EADGBe]\s?\|.*-/.test(l)||/^\s*(afinação|capotraste|composição|parte \d+ de \d+)\b/i.test(l))continue;
+    if((m=l.match(/^\s*(\[[^\]]+\])\s*(\S.*)$/))){o.push(m[1],m[2]);continue}
+    if((m=l.match(new RegExp('^\\s*\\(?('+ROTULO+')\\s*\\d*\\)?\\s*:?\\s*(.*)$','i')))&&(!m[2]||linhaDeAcorde(m[2]))){
+      o.push('['+m[1][0].toUpperCase()+m[1].slice(1).toLowerCase()+']'); if(m[2])o.push(m[2]); continue;
+    }
+    o.push(l);
+  }
+  return {x:o.join('\n').replace(/\n{3,}/g,'\n\n').replace(/^\n+|\s+$/g,''),tom};
+}
+function acha(x){ // tom maior que melhor explica os acordes
+  const L=x.split('\n').filter(linhaDeAcorde).flatMap(l=>l.trim().split(/\s+/)).map(lê).filter(Boolean);
+  if(!L.length)return null;
+  const men=c=>/^m(?!aj)/.test(c.s), G={0:0,2:1,4:1,5:0,7:0,9:1};
+  let melhor=0,mx=-1;
+  for(let p=0;p<12;p++){
+    let n=0; for(const c of L){const g=mod(PC[c.r]-p,12);if(g in G)n+=1+(+men(c)===G[g])}
+    for(const [c,v] of [[L[0],3],[L[L.length-1],2]])if(PC[c.r]===p&&!men(c))n+=v;
+    if(n>mx){mx=n;melhor=p}
+  }
+  return melhor;
+}
+function edita(v){
+  const tem=!!A.x, m=M.s[A.id]; para();
+  $('editor').hidden=!v; $('cifra').hidden=v; document.querySelector('main').classList.toggle('vazia',v); $('tocar').disabled=v;
+  if(!v)return;
+  $('ed-t').textContent=tem?'Editar cifra':'Falta a cifra desta música';
+  $('ed-onde').hidden=!A.links;
+  $('ed-links').innerHTML=(A.links||[]).map(l=>'<li><a target="_blank" rel="noopener" href="'+esc(l[1])+'">'+esc(l[0])+'</a></li>').join('')+'<li><a target="_blank" rel="noopener" href="https://www.cifraclub.com.br/?q='+encodeURIComponent(A.t)+'">Procurar outra versão</a></li>';
+  $('ed-tom').innerHTML=[...Array(12).keys()].map(p=>'<option value="'+p+'">'+nomeTom(p)+'</option>').join('');
+  $('ed-x').value=A.x; $('ed-tom').value=A.pc; $('ed-msg').textContent=''; $('ed-ok').disabled=!tem;
+  $('ed-nao').hidden=!tem; $('ed-tira').hidden=!(m&&m.x); delete $('ed-tira').dataset.ok; $('ed-tira').textContent='Descartar o que eu colei';
+}
+const aviso=()=>{$('ed-msg').textContent=A.alvo!=null?'Vai abrir em '+nomeTom(A.alvo)+', o tom da missa.':''};
+$('ed-x').oninput=()=>{
+  const r=limpa($('ed-x').value), p=acha(r.x); $('ed-ok').disabled=p===null;
+  if(p===null){$('ed-msg').textContent=r.x?'Não achei acordes neste texto. Copie a cifra com os acordes em cima da letra.':'';return}
+  if(!A.de.x)$('ed-tom').value=r.tom===null?p:r.tom;
+  aviso();
+};
+$('ed-tom').onchange=aviso;
+$('ed-ok').onclick=()=>{
+  const r=limpa($('ed-x').value), pc=+$('ed-tom').value, m=M.s[A.id]=Object.assign({},M.s[A.id]);
+  if(!A.x||pc!==A.pc)delete m.k;
+  m.x=r.x; m.pc=pc; salva(); aplica(A); lista(); abre(A);
+};
+$('ed-nao').onclick=()=>edita(false);
+$('ed-tira').onclick=()=>{ // pede um segundo toque: a janela de confirmar não abre em todo lugar
+  const b=$('ed-tira'); if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Toque de novo para descartar';return}
+  const m=M.s[A.id]; delete m.x;delete m.pc;delete m.k; salva(); aplica(A); lista(); abre(A)};
+$('editar').onclick=()=>{edita(true);$('ed-x').focus()};
+// ---- link de referência (vídeo, áudio ou cifra) de cada música
+function site(u){const h=new URL(u).hostname.replace(/^(www|m|music|open)\./,'');
+  return {'youtube.com':'YouTube','youtu.be':'YouTube','spotify.com':'Spotify','cifraclub.com.br':'Cifra Club','deezer.com':'Deezer'}[h]||h}
+function mostraRef(trocar){
+  const tem=!!A.ref&&!trocar;
+  for(const i of ['ref-x','ref-ok'])$(i).hidden=tem;
+  for(const i of ['ref-a','ref-troca','ref-tira'])$(i).hidden=!tem;
+  $('ref-x').value=A.ref; $('ref-msg').hidden=true;
+  if(tem){$('ref-a').href=A.ref;$('ref-a').textContent='Abrir no '+site(A.ref)}else $('ref-a').removeAttribute('href');
+}
+function guardaRef(v){
+  v=v.trim(); let u='';
+  if(v){try{u=new URL(/^[a-z][a-z\d+.-]*:/i.test(v)?v:'https://'+v);u=/^https?:$/.test(u.protocol)&&u.hostname.includes('.')?u.href:''}catch(e){u=''}
+    if(!u){$('ref-msg').textContent='Isso não parece um link. Copie o endereço inteiro, começando com https://';$('ref-msg').hidden=false;return}}
+  muda({ref:u}); A.ref=u; lista(); marca(); mostraRef();
+}
+$('ref-ok').onclick=()=>guardaRef($('ref-x').value);
+$('ref-x').onkeydown=e=>{if(e.key==='Enter')guardaRef(e.target.value)};
+$('ref-troca').onclick=()=>{mostraRef(true);$('ref-x').focus();$('ref-x').select()};
+$('ref-tira').onclick=()=>guardaRef('');
+function baixa(){
+  const songs=S.map(s=>{const m=M.s[s.id]||{},c=Object.assign({},s,{k:m.k!==undefined?m.k:s.k,bpm:m.bpm||s.bpm,bpl:m.bpl||s.bpl,fonte:m.bpm?AJUSTE:s.fonte});delete c.de;return c});
+  const a='id="dados">', i=PAGINA.indexOf(a)+a.length, f=PAGINA.indexOf('</scr'+'ipt>',i);
+  const u=URL.createObjectURL(new Blob([PAGINA.slice(0,i)+JSON.stringify({grupos:D.grupos,songs}).replace(/<\//g,'<\\/')+PAGINA.slice(f)],{type:'text/html'}));
+  const l=document.createElement('a'); l.href=u; l.download='musicas-cifradas.html'; l.click(); setTimeout(()=>URL.revokeObjectURL(u),5000);
+}
+
+// ---- tela
+const AJUSTE='Velocidade ajustada por você';
+const tamanho=()=>{document.documentElement.style.setProperty('--tam',M.tam+'px');ajusta()};
+const nomeTom=pc=>(A.menor?MENOR[pc]+'m':MAIOR[pc]);
+const linhas=()=>document.querySelectorAll('#cifra .u').length;
+function painel(){
+  const c=cfg(), seg=Math.round(linhas()*c.bpl*60/c.bpm), meu=M.s[A.id]&&M.s[A.id].bpm;
+  $('bpm').value=Math.round(c.bpm); $('bpl').value=c.bpl; $('tom').value=mod(A.pc+c.k,12);
+  $('orig').textContent=nomeTom(A.pc); $('volta').hidden=!mod(c.k,12);
+  $('dur').value=Math.floor(seg/60)+':'+String(seg%60).padStart(2,'0');
+  $('fonte').textContent=meu?AJUSTE:A.fonte;
+}
+function abre(s){
+  para(); A=s; M.cur=s.id; salva();
+  $('titulo').textContent=s.t; $('artista').textContent=[s.a,s.g].filter(Boolean).join(' · ');
+  $('afin').hidden=!s.af; $('afin').textContent=s.af?'Afinação: '+s.af:'';
+  $('tom').innerHTML=[...Array(12).keys()].map(p=>'<option value="'+p+'">'+nomeTom(p)+'</option>').join('');
+  $('alvo').hidden=s.alvo===undefined; $('alvo').innerHTML='Tom da missa: <b>'+(s.alvo==null?'a definir':nomeTom(s.alvo))+'</b>';
+  edita(!s.x); desenha(); tamanho(); painel();
+  const i=S.indexOf(s), v=(b,x,r)=>{b.hidden=!x;if(x)b.innerHTML='<small>'+r+'</small>'+esc(x.t)};
+  v($('ant'),S[i-1],'Anterior'); v($('prox'),S[i+1],'Próxima');
+  const gr=S.filter(x=>x.gr===s.gr); $('topo-pos').textContent=(gr.indexOf(s)+1)+' de '+gr.length;
+  marca(); mostraRef();
+  menu(false); scrollTo(0,0);
+}
+function marca(){document.querySelectorAll('#lista [data-id]').forEach(b=>b.dataset.id===A.id?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'))}
+function menu(v){$('lista').classList.toggle('aberta',v);$('abrir').setAttribute('aria-expanded',v)}
+function lista(){
+  $('lista').innerHTML='<button id="fechar">Fechar</button>'+D.grupos.map(g=>'<h2>'+esc(g)+'</h2>'+S.filter(s=>s.gr===g).map(s=>'<button data-id="'+s.id+'">'+esc(s.t)+'<small>'+esc([s.g||s.a,s.x?'':'falta a cifra'].filter(Boolean).join(' · '))+'</small></button>').join('')).join('')
+    +(S.some(s=>s.x!==s.de.x||(s.ref||'')!==s.de.ref)?'<button id="baixar">Baixar página atualizada</button><p>As cifras e os links que você colocou ficam só neste aparelho. Baixe a página para levar tudo ao celular.</p>':'');
+}
+lista();
+$('lista').onclick=e=>{const b=e.target.closest('button');if(!b)return;b.id==='fechar'?menu(false):b.id==='baixar'?baixa():abre(S.find(s=>s.id===b.dataset.id))};
+$('abrir').onclick=()=>menu(true);
+$('ant').onclick=()=>abre(S[S.indexOf(A)-1]); $('prox').onclick=()=>abre(S[S.indexOf(A)+1]);
+
+// ---- tom
+const tom=k=>{k=meio(k);muda({k});desenha();ajusta();painel()};
+$('tom-menos').onclick=()=>tom(cfg().k-1); $('tom-mais').onclick=()=>tom(cfg().k+1);
+$('tom').onchange=e=>tom(+e.target.value-A.pc); $('volta').onclick=()=>tom(0);
+
+// ---- velocidade
+const bpm=v=>{muda({bpm:clamp(Math.round(v)||80,5,400)});painel()};
+// outro jeito de dizer a mesma velocidade: em quanto tempo a música inteira passa
+const tempo=s=>{muda({bpm:clamp(linhas()*cfg().bpl*60/clamp(s,10,1800),5,400)});painel()};
+const segs=()=>linhas()*cfg().bpl*60/cfg().bpm;
+function leTempo(v){ // 3:40, 3.40, 340, 3 (minutos) ou 90 (segundos)
+  const m=v.trim().match(/^(\d{1,2})\s*[:.,h'm ]\s*(\d{1,2})\D*$/); if(m)return m[1]*60+ +m[2];
+  const n=parseInt(v,10); if(!n)return 0;
+  return n<=15?n*60:n>=100&&n%100<60?Math.floor(n/100)*60+n%100:n;
+}
+$('dur').onchange=e=>{const s=leTempo(e.target.value);s?tempo(s):painel()};
+$('dur').onfocus=e=>e.target.select();
+$('dur').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
+const segura=(b,f)=>{let t;const solta=()=>{clearTimeout(t);clearInterval(t)};
+  b.onclick=f;
+  b.onpointerdown=()=>{solta();t=setTimeout(()=>{t=setInterval(f,70)},450)};
+  b.onpointerup=b.onpointerleave=b.onpointercancel=solta};
+segura($('bpm-menos'),()=>bpm(cfg().bpm-1)); segura($('bpm-mais'),()=>bpm(cfg().bpm+1));
+segura($('dur-menos'),()=>tempo((Math.ceil(segs()/5-.01)-1)*5)); segura($('dur-mais'),()=>tempo((Math.floor(segs()/5+.01)+1)*5));
+$('bpm').onchange=e=>bpm(+e.target.value); $('bpm').onfocus=e=>e.target.select();
+$('bpm').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
+$('bpl').onchange=e=>{muda({bpl:+e.target.value});painel()};
+let toques=[];
+$('tap').onclick=()=>{const n=performance.now();if(toques.length&&n-toques[toques.length-1]>2000)toques=[];toques=[...toques,n].slice(-8);
+  if(toques.length>1)bpm(60000*(toques.length-1)/(n-toques[0]))};
+const letra=d=>{M.tam=clamp(M.tam+d,12,40);salva();tamanho()};
+$('a-menos').onclick=()=>letra(-1); $('a-mais').onclick=()=>letra(1);
+
+// ---- rolagem: uma linha da música passa a cada N tempos do BPM
+let raf=0,ant=0,pos=0,posto=0,bat=0,trava=null,dedo=false,solta=false;
+const pxs=()=>{const c=cfg(),n=linhas()||1;return c.bpm/60/c.bpl*$('cifra').offsetHeight/n};
+function passo(t){
+  const dt=ant?Math.min((t-ant)/1000,.1):0; ant=t;
+  bat+=dt*(bat<0?clamp(cfg().bpm,60,240):cfg().bpm)/60;
+  const n=Math.floor(bat), ligado=bat-n<.3;
+  $('tempo').className=ligado?(mod(n,4)?'on':'um'):'';
+  if(bat<0){$('tocar').textContent=String(-n)}
+  else{
+    if($('tocar').textContent!=='❚❚ Pausar'){$('tocar').textContent='❚❚ Pausar';pos=posto=scrollY}
+    const y=scrollY;
+    if(dedo||(solta&&Math.abs(y-posto)>.5)){solta=true;pos=posto=y} // dedo na tela, ou ela ainda deslizando: espera
+    else{
+      solta=false; if(Math.abs(y-posto)>2)pos=y; // você arrastou a tela: continua dali
+      pos+=dt*pxs(); scrollTo(0,pos); posto=scrollY;
+    }
+    if(scrollY+innerHeight>=document.documentElement.scrollHeight-1){para();return}
+  }
+  raf=requestAnimationFrame(passo);
+}
+function toca(){
+  if($('tocar').disabled)return;
+  bat=-4; ant=0; document.body.classList.add('rolando'); $('tocar').setAttribute('aria-pressed','true');
+  raf=requestAnimationFrame(passo);
+  acende();
+}
+function acende(){ // segura a tela acesa enquanto rola
+  if(!navigator.wakeLock)return apaga();
+  navigator.wakeLock.request('screen').then(w=>{raf?trava=w:w.release()}).catch(apaga);
+}
+let avisei=false;
+function apaga(){
+  if(avisei||!matchMedia('(pointer:coarse)').matches)return; avisei=true;
+  $('recado').textContent='Este aparelho pode apagar a tela no meio da música. Nos ajustes de tela dele, aumente o tempo do bloqueio automático.';
+  $('recado').hidden=false; setTimeout(()=>$('recado').hidden=true,9000);
+}
+document.addEventListener('visibilitychange',()=>{if(raf&&document.visibilityState==='visible')acende()});
+addEventListener('touchstart',e=>{if(!e.target.closest('#dock'))dedo=true},{passive:true});
+for(const x of ['touchend','touchcancel'])addEventListener(x,e=>{if(!e.touches.length)dedo=false},{passive:true});
+function para(){
+  cancelAnimationFrame(raf); raf=0; document.body.classList.remove('rolando');
+  $('tocar').textContent='▶ Rolar'; $('tocar').setAttribute('aria-pressed','false'); $('tempo').className='';
+  if(trava){trava.release().catch(()=>{});trava=null}
+}
+$('tocar').onclick=()=>raf?para():toca();
+document.addEventListener('click',e=>{const b=e.target.closest('#dock button');if(b&&e.detail)b.blur()});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape')menu(false);
+  if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest('input,select,button,textarea,a'))return;
+  if(e.key===' '){e.preventDefault();raf?para():toca()}
+  if(e.key==='+'||e.key==='=')bpm(cfg().bpm+1);
+  if(e.key==='-')bpm(cfg().bpm-1);
+});
+let larg=innerWidth, marco=0;
+const lugar=()=>{const c=$('cifra');return c.offsetHeight?(scrollY-c.offsetTop)/c.offsetHeight:0};
+addEventListener('scroll',()=>{if(innerWidth===larg)marco=lugar()},{passive:true});
+addEventListener('resize',()=>{ // virou o aparelho: continua na mesma linha
+  if(innerWidth===larg)return; larg=innerWidth; ajusta();
+  const c=$('cifra'); if(marco>0&&c.offsetHeight){scrollTo(0,c.offsetTop+marco*c.offsetHeight);pos=posto=scrollY}
+});
+abre(A);
+}
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body>
+</html>
