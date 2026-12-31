@@ -65,6 +65,15 @@ h1{font-size:clamp(30px,4.4vw,46px);line-height:1.05;letter-spacing:-.015em;marg
 #ref input{flex:1 1 220px;max-width:420px;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 12px;font-size:16px}
 #ref a{color:var(--rub);font-weight:700;padding:8px 0;text-underline-offset:3px;overflow-wrap:anywhere}
 #ref-msg{flex-basis:100%;color:var(--rub)}
+#estado{margin:10px 0 0;font-size:15px;color:var(--soft)}
+#estado.alerta{color:var(--rub);font-weight:600}
+#estado button,#estado a{background:none;border:0;padding:6px 0;margin-left:8px;color:var(--rub);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+#chave{max-width:640px;border:1px solid var(--line);border-radius:12px;padding:16px;margin:14px 0}
+#chave h2{font-size:20px;line-height:1.2;margin:0 0 8px}#chave ol{margin:0 0 14px;padding-left:22px}#chave li{padding:3px 0}
+#chave a{color:var(--rub);font-weight:600}#chave p{margin:0 0 12px}
+#chave input{display:block;width:100%;height:46px;margin:6px 0 12px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-size:16px}
+#chave button{min-height:46px;padding:0 18px;margin:0 8px 8px 0;border-radius:10px;border:1px solid var(--line);background:none;font-weight:600}
+#chave #ch-ok{background:#c81e23;border-color:#c81e23;color:#fff}
 .vazia .cc{display:none!important}
 #editor{max-width:760px}
 #editor h2{font-size:22px;line-height:1.2;margin:0 0 8px}
@@ -80,7 +89,7 @@ h1{font-size:clamp(30px,4.4vw,46px);line-height:1.05;letter-spacing:-.015em;marg
 #editor #ed-ok{background:#c81e23;border-color:#c81e23;color:#fff}
 #editor #ed-ok:disabled{opacity:.45;cursor:default}
 #ed-msg{color:var(--soft)}
-#lista #baixar{border:1px solid #ffffff55;margin-top:26px;font-weight:600;text-align:center}
+#lista #ligar,#lista #baixar{border:1px solid #ffffff55;margin-top:26px;font-weight:600;text-align:center}
 #lista p{font-size:13px;line-height:1.4;color:#ffd9d3;margin:8px 10px}
 #dock #tocar:disabled{opacity:.4;cursor:default}
 #fim{display:flex;flex-wrap:wrap;gap:12px;margin-top:48px;padding-top:20px;border-top:1px solid var(--line)}
@@ -157,6 +166,18 @@ main{padding-top:14px}#info{margin:8px 0 18px}
 <main>
   <h1 id="titulo"></h1>
   <p id="artista"></p>
+  <p id="estado" role="status" hidden></p>
+  <section id="chave" hidden>
+    <h2>Salvar no site</h2>
+    <p>Faça isto uma vez em cada aparelho em que você muda as músicas. Quem só lê ou canta não precisa.</p>
+    <ol><li><a id="ch-link" target="_blank" rel="noopener">Abra esta página do GitHub</a>, já preenchida.</li>
+    <li>Em "Repository access", escolha "Only select repositories" e marque <b id="ch-repo"></b>.</li>
+    <li>Confira se "Contents" está em "Read and write" e clique em "Generate token".</li>
+    <li>Copie o código e cole aqui.</li></ol>
+    <label for="ch-x">Código do GitHub</label><input id="ch-x" type="password" autocomplete="off" spellcheck="false">
+    <p id="ch-msg" role="status" hidden></p>
+    <button id="ch-ok">Ligar</button><button id="ch-nao">Fechar</button><button id="ch-tira">Desligar neste aparelho</button>
+  </section>
   <div id="info">
     <span id="alvo" hidden></span>
     <span class="cc">Tom original: <b id="orig"></b></span>
@@ -200,15 +221,32 @@ const mod=(n,m)=>((n%m)+m)%m, clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const CH='musicas-cifradas';
 let M={cur:S[0].id,tam:innerWidth<560?17:19,s:{}};
 try{const g=JSON.parse(localStorage.getItem(CH));if(g&&g.s)M=Object.assign(M,g)}catch(e){}
-const salva=()=>{try{localStorage.setItem(CH,JSON.stringify(M))}catch(e){}};
+let guarda=true; // o navegador aceita guardar?
+const salva=()=>{try{localStorage.setItem(CH,JSON.stringify(M));guarda=true}catch(e){guarda=false}};
 // cifra colada neste aparelho entra no lugar da que veio na página, já no tom pedido
 const meio=k=>mod(k+6,12)-6;
-S.forEach(s=>s.de={x:s.x,pc:s.pc,k:s.k,ref:s.ref||''});
-const aplica=s=>{const m=M.s[s.id];Object.assign(s,s.de);if(m&&m.x){s.x=m.x;s.pc=m.pc;if(s.alvo!=null)s.k=meio(s.alvo-s.pc)}if(m&&m.ref!==undefined)s.ref=/^https?:/.test(m.ref)?m.ref:''};
+const AJUSTE='Velocidade ajustada por você';
+const CAMPOS=['x','k','bpm','bpl','ref'], hora=(o,f)=>(o&&o.h&&o.h[f])||0;
+const vence=(m,s,f)=>!!m&&m[f]!==undefined&&(hora(m,f)||1)>hora(s,f);
+function junta(s,m){ // campo a campo, vale o mais recente: mudar o BPM num aparelho não apaga a cifra colada em outro
+  let n=0;
+  for(const f of CAMPOS)if(vence(m,s,f)){
+    s.h=Object.assign({},s.h,{[f]:hora(m,f)||1}); s[f]=m[f]; n++;
+    if(f==='x')s.pc=m.pc; if(f==='bpm')s.fonte=AJUSTE;
+  }
+  return n;
+}
+const origem=s=>({x:s.x,pc:s.pc,k:s.k,bpm:s.bpm,bpl:s.bpl,ref:/^https?:/.test(s.ref||'')?s.ref:'',fonte:s.fonte,h:s.h});
+S.forEach(s=>{s.de=origem(s);const m=M.s[s.id]; // cifra colada numa versão antiga da página não guardava o tom
+  if(m&&m.x&&m.k===undefined&&s.alvo!=null)m.k=meio(s.alvo-m.pc)});
+const aplica=s=>{Object.assign(s,s.de);junta(s,M.s[s.id])};
+const faltam=()=>S.reduce((n,s)=>n+CAMPOS.filter(f=>vence(M.s[s.id],s.de,f)).length,0);
 S.forEach(aplica);
 let A=S.find(s=>s.id===M.cur)||S[0];
-const cfg=()=>Object.assign({k:A.k,bpm:A.bpm,bpl:A.bpl},M.s[A.id]);
-const muda=o=>{M.s[A.id]=Object.assign({},M.s[A.id],o);salva()};
+const cfg=()=>({k:A.k,bpm:A.bpm,bpl:A.bpl});
+const anota=(s,o)=>{const m=M.s[s.id]||{}, h=Object.assign({},m.h), n=Date.now();
+  for(const f in o)if(f!=='pc')h[f]=n; M.s[s.id]=Object.assign({},m,o,{h}); salva(); aplica(s); agenda('x' in o||'ref' in o?1500:8000)};
+const muda=o=>anota(A,o);
 
 // ---- acordes
 const PC={C:0,'C#':1,Db:1,D:2,'D#':3,Eb:3,E:4,'E#':5,Fb:4,F:5,'F#':6,Gb:6,G:7,'G#':8,Ab:8,A:9,'A#':10,Bb:10,B:11,Cb:11,'B#':0};
@@ -318,26 +356,36 @@ function edita(v){
   $('ed-onde').hidden=!A.links;
   $('ed-links').innerHTML=(A.links||[]).map(l=>'<li><a target="_blank" rel="noopener" href="'+esc(l[1])+'">'+esc(l[0])+'</a></li>').join('')+'<li><a target="_blank" rel="noopener" href="https://www.cifraclub.com.br/?q='+encodeURIComponent(A.t)+'">Procurar outra versão</a></li>';
   $('ed-tom').innerHTML=[...Array(12).keys()].map(p=>'<option value="'+p+'">'+nomeTom(p)+'</option>').join('');
-  $('ed-x').value=A.x; $('ed-tom').value=A.pc; $('ed-msg').textContent=''; $('ed-ok').disabled=!tem;
+  antes={x:A.x,pc:A.pc,k:A.k}; $('ed-x').value=A.x; $('ed-tom').value=A.pc; $('ed-msg').textContent=''; $('ed-ok').disabled=!tem;
   $('ed-nao').hidden=!tem; $('ed-tira').hidden=!(m&&m.x); delete $('ed-tira').dataset.ok; $('ed-tira').textContent='Descartar o que eu colei';
 }
-const aviso=()=>{$('ed-msg').textContent=A.alvo!=null?'Vai abrir em '+nomeTom(A.alvo)+', o tom da missa.':''};
+const aviso=()=>A.alvo!=null?'Vai abrir em '+nomeTom(A.alvo)+', o tom da missa.':'';
+let tcola=0, suja=false, antes=null; // como estava antes de abrir o editor, para o Cancelar
+function cola(){ // guarda o que está no quadro, sem esperar o botão
+  clearTimeout(tcola); tcola=0;
+  if($('editor').hidden||!suja)return false; suja=false;
+  const r=limpa($('ed-x').value), pc=+$('ed-tom').value;
+  if(!r.x||(r.x===A.x&&pc===A.pc))return false;
+  const o={x:r.x,pc}; if(!A.x||pc!==A.pc)o.k=A.alvo!=null?meio(A.alvo-pc):0;
+  muda(o); lista(); marca(); return true;
+}
+const salvo=()=>guarda?'Salvo. ':'Este navegador não deixou guardar. ';
 $('ed-x').oninput=()=>{
-  const r=limpa($('ed-x').value), p=acha(r.x); $('ed-ok').disabled=p===null;
-  if(p===null){$('ed-msg').textContent=r.x?'Não achei acordes neste texto. Copie a cifra com os acordes em cima da letra.':'';return}
-  if(!A.de.x)$('ed-tom').value=r.tom===null?p:r.tom;
-  aviso();
+  suja=true;
+  const r=limpa($('ed-x').value), p=acha(r.x); $('ed-ok').disabled=!r.x;
+  if(p!==null&&!A.de.x)$('ed-tom').value=r.tom===null?p:r.tom;
+  if(p===null&&!A.de.x&&A.alvo!=null)$('ed-tom').value=A.alvo;
+  $('ed-msg').textContent=r.x?'Salvando…':'';
+  clearTimeout(tcola); if(r.x)tcola=setTimeout(()=>{cola();$('ed-msg').textContent=salvo()+(p===null?'Não achei acordes: vai aparecer só a letra.':aviso())},600);
 };
-$('ed-tom').onchange=aviso;
-$('ed-ok').onclick=()=>{
-  const r=limpa($('ed-x').value), pc=+$('ed-tom').value, m=M.s[A.id]=Object.assign({},M.s[A.id]);
-  if(!A.x||pc!==A.pc)delete m.k;
-  m.x=r.x; m.pc=pc; salva(); aplica(A); lista(); abre(A);
-};
-$('ed-nao').onclick=()=>edita(false);
+$('ed-tom').onchange=()=>{suja=true;cola();$('ed-msg').textContent=salvo()+aviso()};
+$('ed-ok').onclick=()=>{cola();abre(A)};
+$('ed-nao').onclick=()=>{clearTimeout(tcola);tcola=0;suja=false;if(antes&&antes.x!==A.x)muda(antes);edita(false);lista();abre(A)};
+addEventListener('pagehide',()=>cola());
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')cola()});
 $('ed-tira').onclick=()=>{ // pede um segundo toque: a janela de confirmar não abre em todo lugar
   const b=$('ed-tira'); if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Toque de novo para descartar';return}
-  const m=M.s[A.id]; delete m.x;delete m.pc;delete m.k; salva(); aplica(A); lista(); abre(A)};
+  const m=M.s[A.id]; delete m.x;delete m.pc;delete m.k; if(m.h){delete m.h.x;delete m.h.k} salva(); aplica(A); lista(); abre(A)};
 $('editar').onclick=()=>{edita(true);$('ed-x').focus()};
 // ---- link de referência (vídeo, áudio ou cifra) de cada música
 function site(u){const h=new URL(u).hostname.replace(/^(www|m|music|open)\./,'');
@@ -353,34 +401,107 @@ function guardaRef(v){
   v=v.trim(); let u='';
   if(v){try{u=new URL(/^[a-z][a-z\d+.-]*:/i.test(v)?v:'https://'+v);u=/^https?:$/.test(u.protocol)&&u.hostname.includes('.')?u.href:''}catch(e){u=''}
     if(!u){$('ref-msg').textContent='Isso não parece um link. Copie o endereço inteiro, começando com https://';$('ref-msg').hidden=false;return}}
-  muda({ref:u}); A.ref=u; lista(); marca(); mostraRef();
+  muda({ref:u}); lista(); marca(); mostraRef();
 }
 $('ref-ok').onclick=()=>guardaRef($('ref-x').value);
 $('ref-x').onkeydown=e=>{if(e.key==='Enter')guardaRef(e.target.value)};
 $('ref-troca').onclick=()=>{mostraRef(true);$('ref-x').focus();$('ref-x').select()};
 $('ref-tira').onclick=()=>guardaRef('');
+const limpo=s=>{const c=Object.assign({},s);delete c.de;return c};
+// troca só os dados dentro do HTML; o resto da página fica como está
+const corte=q=>{const a='id="dados">', i=q.indexOf(a)+a.length; if(i<a.length)throw Error('sem dados'); return [i,q.indexOf('</scr'+'ipt>',i)]};
+const embute=(q,d)=>{const [i,f]=corte(q);return q.slice(0,i)+JSON.stringify(d).replace(/<\//g,'<\\/')+q.slice(f)};
+const extrai=q=>JSON.parse(q.slice(...corte(q)));
+
+// ---- salvar no site: escreve as mudanças dentro do index.html do repositório
+const REPO=/\.github\.io$/.test(location.hostname)?location.hostname.split('.')[0]+'/'+(location.pathname.split('/')[1]||location.hostname):'';
+const SITE='https://nandofjs70-web.github.io/cifras/', CK='cifras-chave';
+let chave='', tsobe=0, subindo=false, denovo=false, quando=0, erro='';
+try{chave=localStorage.getItem(CK)||''}catch(e){}
+function agenda(ms){if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});mostraEstado();if(!chave||!REPO)return;clearTimeout(tsobe);tsobe=setTimeout(sobe,ms)}
+async function api(op){
+  const r=await fetch('https://api.github.com/repos/'+REPO+'/contents/index.html'+(op?'':'?ref=main&v='+Date.now()),{method:op?'PUT':'GET',cache:'no-store',
+    headers:{Authorization:'Bearer '+chave,Accept:'application/vnd.github+json'},body:op?JSON.stringify(op):undefined});
+  if(!r.ok){const e=Error('github '+r.status);e.st=r.status;throw e}
+  return r.json();
+}
+const deB64=b=>new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+const paraB64=q=>{const b=new TextEncoder().encode(q);let o='';for(let i=0;i<b.length;i+=8192)o+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(o)};
+async function sobe(){
+  clearTimeout(tsobe); if(!chave||!REPO)return; if(subindo){denovo=true;return}
+  subindo=true; erro=''; mostraEstado();
+  try{
+    for(let v=0;;v++){
+      const a=await api(), q=deB64(a.content), d=extrai(q); let n=0; const nomes=[];
+      for(const s of d.songs){const k=junta(s,M.s[s.id]);if(k){n+=k;nomes.push(s.t)}}
+      if(n)try{await api({message:'Atualiza '+nomes.join(', ').slice(0,60),content:paraB64(embute(q,d)),sha:a.sha,branch:'main'})}
+        catch(e){if((e.st===409||e.st===422)&&v<4){await new Promise(r=>setTimeout(r,400*(v+1)));continue}throw e} // outro aparelho gravou junto: refaz em cima
+      recebe(d.songs); quando=Date.now(); break;
+    }
+  }catch(e){
+    erro=e.st===401?'chave':e.st===403||e.st===404?'acesso':'rede';
+    if(erro==='rede'){clearTimeout(tsobe);tsobe=setTimeout(sobe,30000)}
+  }
+  subindo=false; mostraEstado();
+  if(denovo){denovo=false;sobe()}
+}
+function recebe(songs){ // o que já está no site deixa de ser pendência deste aparelho
+  let mudou=false;
+  for(const r of songs){const s=S.find(s=>s.id===r.id), m=M.s[r.id]; if(!s)continue;
+    const era=JSON.stringify([s.x,s.pc,s.k,s.bpm,s.bpl,s.ref]); s.de=origem(r);
+    if(m)for(const f of CAMPOS)if(m[f]!==undefined&&!vence(m,s.de,f)){delete m[f];if(f==='x')delete m.pc;if(m.h)delete m.h[f]}
+    aplica(s); if(s===A&&era!==JSON.stringify([s.x,s.pc,s.k,s.bpm,s.bpl,s.ref]))mudou=true}
+  salva(); lista(); marca();
+  if(mudou&&!raf&&($('editor').hidden||!$('ed-x').value.trim())){const y=scrollY;abre(A);scrollTo(0,y)}
+}
+function mostraEstado(){
+  const e=$('estado'), n=faltam(); let x='', al=false, b='';
+  if(!guarda){x='Este navegador não está guardando nada. Abra o link no Chrome ou no Safari.';al=true}
+  else if(!REPO){x='Esta é uma cópia: o que você mudar aqui não vai para o site e pode se perder.';al=true;b='<a href="'+SITE+'" target="_blank" rel="noopener">Abrir o site</a>'}
+  else if(!chave){if(n){x='Suas mudanças estão só neste aparelho.';al=true;b='<button data-ligar>Salvar no site</button>'}}
+  else if(erro==='chave'){x='O código do GitHub venceu ou está errado. As mudanças estão guardadas aqui.';al=true;b='<button data-ligar>Trocar o código</button>'}
+  else if(erro==='acesso'){x='O código não tem permissão para gravar neste repositório. As mudanças estão guardadas aqui.';al=true;b='<button data-ligar>Trocar o código</button>'}
+  else if(erro){x=n?'Sem internet: guardado neste aparelho. Envio sozinho quando voltar.':'Sem internet: mostrando a última versão guardada.';al=n>0}
+  else if(subindo||n)x='Salvando no site…';
+  else if(quando)x='Tudo salvo no site às '+new Date(quando).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'.';
+  e.hidden=!x; e.className=al?'alerta':''; e.innerHTML=esc(x)+b;
+}
+function abreChave(){
+  $('ch-link').href='https://github.com/settings/personal-access-tokens/new?name=Cifras&description='+encodeURIComponent('Salvar as músicas no site')+'&target_name='+REPO.split('/')[0]+'&expires_in=365&contents=write';
+  $('ch-repo').textContent=REPO; $('ch-x').value=''; $('ch-msg').hidden=true; $('ch-tira').hidden=!chave; $('chave').hidden=false; menu(false); scrollTo(0,0);
+}
+$('estado').onclick=e=>{if(e.target.closest('[data-ligar]'))abreChave()};
+$('ch-nao').onclick=()=>$('chave').hidden=true;
+$('ch-tira').onclick=()=>{chave='';try{localStorage.removeItem(CK)}catch(e){}$('chave').hidden=true;lista();marca();mostraEstado()};
+$('ch-ok').onclick=async()=>{
+  const v=$('ch-x').value.trim(), velha=chave, diz=t=>{$('ch-msg').textContent=t;$('ch-msg').hidden=false}; if(!v)return diz('Cole o código primeiro.');
+  chave=v; diz('Testando…'); await sobe();
+  if(erro==='chave'||erro==='acesso'){const q=erro;chave=velha;erro='';mostraEstado();return diz(q==='chave'?'O GitHub não aceitou este código. Copie de novo, inteiro.':'O código funciona, mas sem acesso a '+REPO+'. Refaça o passo 2.')}
+  try{localStorage.setItem(CK,v)}catch(e){}
+  $('ch-x').value=''; $('chave').hidden=true; lista(); marca(); mostraEstado();
+};
+addEventListener('online',()=>sobe());
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&chave&&(faltam()||Date.now()-quando>60000))sobe()});
 function baixa(){
-  const songs=S.map(s=>{const m=M.s[s.id]||{},c=Object.assign({},s,{k:m.k!==undefined?m.k:s.k,bpm:m.bpm||s.bpm,bpl:m.bpl||s.bpl,fonte:m.bpm?AJUSTE:s.fonte});delete c.de;return c});
-  const a='id="dados">', i=PAGINA.indexOf(a)+a.length, f=PAGINA.indexOf('</scr'+'ipt>',i);
-  const u=URL.createObjectURL(new Blob([PAGINA.slice(0,i)+JSON.stringify({grupos:D.grupos,songs}).replace(/<\//g,'<\\/')+PAGINA.slice(f)],{type:'text/html'}));
+  const songs=S.map(limpo);
+  const u=URL.createObjectURL(new Blob([embute(PAGINA,{grupos:D.grupos,songs})],{type:'text/html'}));
   const l=document.createElement('a'); l.href=u; l.download='musicas-cifradas.html'; l.click(); setTimeout(()=>URL.revokeObjectURL(u),5000);
 }
 
 // ---- tela
-const AJUSTE='Velocidade ajustada por você';
 const tamanho=()=>{document.documentElement.style.setProperty('--tam',M.tam+'px');ajusta()};
 const nomeTom=pc=>(A.menor?MENOR[pc]+'m':MAIOR[pc]);
 const linhas=()=>total;
 function painel(){
-  const c=cfg(), seg=Math.round(linhas()*c.bpl*60/c.bpm), meu=M.s[A.id]&&M.s[A.id].bpm;
+  const c=cfg(), seg=Math.round(linhas()*c.bpl*60/c.bpm);
   $('letra').setAttribute('aria-pressed',!!M.so); for(const i of ['tom-menos','tom','tom-mais'])$(i).disabled=!!M.so;
   $('bpm').value=Math.round(c.bpm); $('bpl').value=c.bpl; $('tom').value=mod(A.pc+c.k,12);
   $('orig').textContent=nomeTom(A.pc); $('volta').hidden=!mod(c.k,12);
   $('dur').value=Math.floor(seg/60)+':'+String(seg%60).padStart(2,'0');
-  $('fonte').textContent=meu?AJUSTE:A.fonte;
+  $('fonte').textContent=A.fonte;
 }
 function abre(s){
-  para(); A=s; M.cur=s.id; salva();
+  cola(); para(); A=s; M.cur=s.id; salva();
   $('titulo').textContent=s.t; $('artista').textContent=[s.a,s.g].filter(Boolean).join(' · ');
   $('afin').hidden=!s.af; $('afin').textContent=s.af?'Afinação: '+s.af:'';
   $('tom').innerHTML=[...Array(12).keys()].map(p=>'<option value="'+p+'">'+nomeTom(p)+'</option>').join('');
@@ -396,10 +517,11 @@ function marca(){document.querySelectorAll('#lista [data-id]').forEach(b=>b.data
 function menu(v){$('lista').classList.toggle('aberta',v);$('abrir').setAttribute('aria-expanded',v)}
 function lista(){
   $('lista').innerHTML='<button id="fechar">Fechar</button>'+D.grupos.map(g=>'<h2>'+esc(g)+'</h2>'+S.filter(s=>s.gr===g).map(s=>'<button data-id="'+s.id+'">'+esc(s.t)+'<small>'+esc([s.g||s.a,s.x?'':'falta a cifra'].filter(Boolean).join(' · '))+'</small></button>').join('')).join('')
-    +(S.some(s=>s.x!==s.de.x||(s.ref||'')!==s.de.ref)?'<button id="baixar">Baixar página atualizada</button><p>As cifras e os links que você colocou ficam só neste aparelho. Baixe a página para levar tudo ao celular.</p>':'');
+    +(REPO?'<button id="ligar">'+(chave?'Salvamento no site: ligado':'Ligar o salvamento no site')+'</button>':'')
+    +(faltam()?'<button id="baixar">Baixar cópia com as mudanças</button>':'');
 }
 lista();
-$('lista').onclick=e=>{const b=e.target.closest('button');if(!b)return;b.id==='fechar'?menu(false):b.id==='baixar'?baixa():abre(S.find(s=>s.id===b.dataset.id))};
+$('lista').onclick=e=>{const b=e.target.closest('button');if(!b)return;b.id==='fechar'?menu(false):b.id==='baixar'?baixa():b.id==='ligar'?abreChave():abre(S.find(s=>s.id===b.dataset.id))};
 $('abrir').onclick=()=>menu(true);
 $('ant').onclick=()=>abre(S[S.indexOf(A)-1]); $('prox').onclick=()=>abre(S[S.indexOf(A)+1]);
 
@@ -501,7 +623,7 @@ addEventListener('resize',()=>{ // virou o aparelho: continua na mesma linha
   if(innerWidth===larg)return; larg=innerWidth; ajusta();
   const c=$('cifra'); if(marco>0&&c.offsetHeight){scrollTo(0,c.offsetTop+marco*c.offsetHeight);pos=posto=scrollY}
 });
-abre(A);
+salva(); abre(A); mostraEstado(); if(chave)sobe();
 }
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
