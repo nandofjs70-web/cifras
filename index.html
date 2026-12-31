@@ -102,6 +102,8 @@ padding:12px clamp(16px,2vw,28px) calc(12px + env(safe-area-inset-bottom,0px))}
 #dock .pm{font-size:22px;padding:0;line-height:1}
 #dock #tocar{background:var(--acao);border-color:var(--acao);min-width:132px;font-size:17px}
 #dock #tocar:hover{background:#dd2c31}
+#dock #letra[aria-pressed=true]{background:#fff;border-color:#fff;color:#1b1614}
+#dock .g :disabled{opacity:.4;cursor:default}
 .curto{display:none}
 #tempo{width:14px;height:14px;border-radius:50%;background:#ffffff2e;flex:none}
 #tempo.on{background:#ff8a78}
@@ -129,12 +131,14 @@ main{margin-left:0;padding:24px max(16px,env(safe-area-inset-right,0px)) 60vh ma
 /* tablet em pé e celular deitado: lista em duas colunas, sem desperdiçar a largura */
 @media(min-width:600px) and (max-width:960px){#lista.aberta{display:block;columns:2;column-gap:20px}#lista button{break-inside:avoid}#lista h2,#lista p,#lista #baixar,#lista #fechar{column-span:all;-webkit-column-span:all}}
 @media(min-width:700px) and (max-width:960px) and (min-height:600px){main{padding-left:36px;padding-right:36px}}
+@media(min-width:961px) and (max-width:1100px){#lista{width:255px}main{margin-left:255px}#dock{left:255px}}
 /* tablet: controles em uma linha só */
 @media(min-width:561px) and (max-width:1240px) and (min-height:521px){
 #dock{gap:8px;justify-content:space-between;padding-left:14px;padding-right:14px}#dock .g{gap:4px}#dock .nome{display:none}#dock .curto{display:inline}
-#dock button,#dock select,#dock input{min-width:44px;padding:0 6px}#dock #tocar{min-width:112px}#dock input{width:60px}#dock select{width:62px}
+#dock button,#dock select,#dock input{min-width:42px;padding:0 5px}#dock #tocar{min-width:110px}#dock input{width:56px}#dock select{width:58px}#dock{gap:8px 6px}
 }
-@media(max-width:350px){#dock .g>label{display:none}#dock button,#dock select,#dock input{min-width:40px}#dock #tocar{min-width:96px}#dock input,#dock .sai select{width:50px}#dock{justify-content:space-between}}
+@media(max-width:430px){#dock .sai>label{display:none}}
+@media(max-width:350px){#dock .g>label{display:none}#dock .sai button{min-width:34px;padding:0 2px}#dock{gap:8px 4px}#dock .g{gap:3px}#dock button,#dock select,#dock input{min-width:40px}#dock #tocar{min-width:96px}#dock input{width:50px}#dock .sai select{width:46px;min-width:46px}#dock{justify-content:space-between}}
 @media(max-height:520px) and (orientation:landscape){
 #topo{padding-top:4px;padding-bottom:4px}#topo button{min-height:40px}
 main{padding-top:14px}#info{margin:8px 0 18px}
@@ -180,6 +184,7 @@ main{padding-top:14px}#info{margin:8px 0 18px}
   <div class="g"><label for="bpm">BPM</label><button class="pm" id="bpm-menos" aria-label="Rolar mais devagar">−</button><input id="bpm" type="number" inputmode="numeric" min="5" max="400" aria-label="BPM, velocidade da rolagem"><button class="pm" id="bpm-mais" aria-label="Rolar mais rápido">+</button></div>
   <div class="g sai"><label for="tom">Tom</label><button class="pm" id="tom-menos" aria-label="Descer meio tom">−</button><select id="tom"></select><button class="pm" id="tom-mais" aria-label="Subir meio tom">+</button></div>
   <div class="g sai"><button id="tap" title="Toque no ritmo da música para achar o BPM" aria-label="Marcar o ritmo tocando"><span class="nome">Marcar ritmo</span><span class="curto">Tap</span></button></div>
+  <div class="g sai"><button id="letra" aria-pressed="false" aria-label="Mostrar só a letra, sem acordes"><span class="nome">Só letra</span><span class="curto">Letra</span></button></div>
   <div class="g sai"><button id="a-menos" aria-label="Diminuir letra">A−</button><button id="a-mais" aria-label="Aumentar letra">A+</button></div>
 </div>
 <p id="recado" role="status" hidden></p>
@@ -243,16 +248,20 @@ function par(ac,le,tr){
   }
   return '<div class="l u">'+W.map(w=>'<span class="w">'+w.map(p=>'<span class="p">'+(p.c?'<b>'+esc(p.c)+'</b>':'')+'<span>'+esc(p.t)+'</span></span>').join('')+'</span>').join('')+'</div>';
 }
+let total=0; // linhas da cifra inteira: o tempo da música é o mesmo com ou sem acordes
 function desenha(){
-  const c=cfg(), alvo=mod(A.pc+c.k,12), e12=escala(alvo,A.menor), tr=t=>transpõe(t,c.k,e12), L=A.x.split('\n'), o=[];
+  const c=cfg(), alvo=mod(A.pc+c.k,12), e12=escala(alvo,A.menor), tr=t=>transpõe(t,c.k,e12), L=A.x.split('\n'), o=[], so=M.so; let parte='';
+  total=0;
+  // só letra: tira espaços e traços que existiam para dar lugar aos acordes
+  const verso=x=>{const v=x.replace(/_+/g,'').replace(/\s+/g,' ').trim(); if(v){o.push(parte+'<div class="l u">'+esc(v)+'</div>');parte=''}};
   for(let i=0;i<L.length;i++){
     const l=L[i], s=l.match(/^\s*\[(.+)\]\s*$/), n=L[i+1];
-    if(!l.trim()){if(o.length&&n&&linhaDeAcorde(n))o.push('<div class="v"></div>');continue}
-    if(s)o.push('<h3>'+esc(s[1])+'</h3>');
+    if(!l.trim()){if(o.length&&n&&linhaDeAcorde(n)&&!/"v"><\/div>$/.test(o[o.length-1]))o.push('<div class="v"></div>');continue}
+    if(s){const c='<h3>'+esc(s[1])+'</h3>';so?parte=c:o.push(c)}
     else if(linhaDeAcorde(l)){
-      if(n&&n.trim()&&!/^\s*\[.+\]\s*$/.test(n)&&!linhaDeAcorde(n)){o.push(par(l,n,tr));i++}
-      else o.push('<div class="l so u">'+l.trim().split(/\s+/).map(t=>'<b>'+esc(tr(t))+'</b>').join('')+'</div>');
-    }else o.push(par('',l,tr));
+      if(n&&n.trim()&&!/^\s*\[.+\]\s*$/.test(n)&&!linhaDeAcorde(n)){total++;so?verso(n):o.push(par(l,n,tr));i++}
+      else if(total++,!so)o.push('<div class="l so u">'+l.trim().split(/\s+/).map(t=>'<b>'+esc(tr(t))+'</b>').join('')+'</div>');
+    }else{total++;so?verso(l):o.push(par('',l,tr))}
   }
   $('cifra').innerHTML=o.join('');
 }
@@ -361,9 +370,10 @@ function baixa(){
 const AJUSTE='Velocidade ajustada por você';
 const tamanho=()=>{document.documentElement.style.setProperty('--tam',M.tam+'px');ajusta()};
 const nomeTom=pc=>(A.menor?MENOR[pc]+'m':MAIOR[pc]);
-const linhas=()=>document.querySelectorAll('#cifra .u').length;
+const linhas=()=>total;
 function painel(){
   const c=cfg(), seg=Math.round(linhas()*c.bpl*60/c.bpm), meu=M.s[A.id]&&M.s[A.id].bpm;
+  $('letra').setAttribute('aria-pressed',!!M.so); for(const i of ['tom-menos','tom','tom-mais'])$(i).disabled=!!M.so;
   $('bpm').value=Math.round(c.bpm); $('bpl').value=c.bpl; $('tom').value=mod(A.pc+c.k,12);
   $('orig').textContent=nomeTom(A.pc); $('volta').hidden=!mod(c.k,12);
   $('dur').value=Math.floor(seg/60)+':'+String(seg%60).padStart(2,'0');
@@ -424,6 +434,10 @@ let toques=[];
 $('tap').onclick=()=>{const n=performance.now();if(toques.length&&n-toques[toques.length-1]>2000)toques=[];toques=[...toques,n].slice(-8);
   if(toques.length>1)bpm(60000*(toques.length-1)/(n-toques[0]))};
 const letra=d=>{M.tam=clamp(M.tam+d,12,40);salva();tamanho()};
+$('letra').onclick=()=>{ // continua no mesmo ponto da música
+  const m=lugar(), c=$('cifra'); M.so=!M.so; salva(); desenha(); ajusta(); painel();
+  if(m>0){scrollTo(0,c.offsetTop+m*c.offsetHeight);pos=posto=scrollY}
+};
 $('a-menos').onclick=()=>letra(-1); $('a-mais').onclick=()=>letra(1);
 
 // ---- rolagem: uma linha da música passa a cada N tempos do BPM

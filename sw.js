@@ -1,5 +1,5 @@
 // Guarda a pagina no aparelho: com internet pega a mais nova, sem internet abre a guardada.
-const CAIXA = 'cifras-1c9b0e271c', ARQ = ["./", "manifest.webmanifest", "icone-192.png", "icone-180.png"];
+const CAIXA = 'cifras-2c3d0e5c17', ARQ = ["./", "manifest.webmanifest", "icone-192.png", "icone-180.png"];
 self.addEventListener('install', e => e.waitUntil(caches.open(CAIXA).then(c => c.addAll(ARQ)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys()
   .then(k => Promise.all(k.filter(x => x.startsWith('cifras-') && x !== CAIXA).map(x => caches.delete(x)))).then(() => self.clients.claim())));
